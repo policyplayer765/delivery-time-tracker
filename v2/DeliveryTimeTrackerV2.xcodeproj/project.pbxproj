@@ -1,0 +1,643 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		74B27D732C8D5CB800D214C9 /* DeliveryTimeTrackerV2App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B27D722C8D5CB800D214C9 /* DeliveryTimeTrackerV2App.swift */; };
+		74B27D752C8D5CB800D214C9 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B27D742C8D5CB800D214C9 /* Persistence.swift */; };
+		74B27D782C8D5CB800D214C9 /* DeliveryTimeTrackerV2.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 74B27D762C8D5CB800D214C9 /* DeliveryTimeTrackerV2.xcdatamodeld */; };
+		74B27D7A2C8D5CB800D214C9 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B27D792C8D5CB800D214C9 /* ContentView.swift */; };
+		74B27D7C2C8D5CB900D214C9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 74B27D7B2C8D5CB900D214C9 /* Assets.xcassets */; };
+		74B27D802C8D5CB900D214C9 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 74B27D7F2C8D5CB900D214C9 /* Preview Assets.xcassets */; };
+		74B27D8A2C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B27D892C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests.swift */; };
+		74B27D942C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B27D932C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests.swift */; };
+		74B27D962C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B27D952C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITestsLaunchTests.swift */; };
+		74B27DA42C8D5D8F00D214C9 /* DeliveryEntity+CoreDataClass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B27DA22C8D5D8F00D214C9 /* DeliveryEntity+CoreDataClass.swift */; };
+		74B27DA52C8D5D8F00D214C9 /* DeliveryEntity+CoreDataProperties.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B27DA32C8D5D8F00D214C9 /* DeliveryEntity+CoreDataProperties.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		74B27D862C8D5CB900D214C9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 74B27D672C8D5CB800D214C9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 74B27D6E2C8D5CB800D214C9;
+			remoteInfo = DeliveryTimeTrackerV2;
+		};
+		74B27D902C8D5CB900D214C9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 74B27D672C8D5CB800D214C9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 74B27D6E2C8D5CB800D214C9;
+			remoteInfo = DeliveryTimeTrackerV2;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		74B27D6F2C8D5CB800D214C9 /* DeliveryTimeTrackerV2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DeliveryTimeTrackerV2.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		74B27D722C8D5CB800D214C9 /* DeliveryTimeTrackerV2App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeliveryTimeTrackerV2App.swift; sourceTree = "<group>"; };
+		74B27D742C8D5CB800D214C9 /* Persistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence.swift; sourceTree = "<group>"; };
+		74B27D772C8D5CB800D214C9 /* DeliveryTimeTrackerV2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = DeliveryTimeTrackerV2.xcdatamodel; sourceTree = "<group>"; };
+		74B27D792C8D5CB800D214C9 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		74B27D7B2C8D5CB900D214C9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		74B27D7D2C8D5CB900D214C9 /* DeliveryTimeTrackerV2.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeliveryTimeTrackerV2.entitlements; sourceTree = "<group>"; };
+		74B27D7F2C8D5CB900D214C9 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
+		74B27D852C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DeliveryTimeTrackerV2Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		74B27D892C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeliveryTimeTrackerV2Tests.swift; sourceTree = "<group>"; };
+		74B27D8F2C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DeliveryTimeTrackerV2UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		74B27D932C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeliveryTimeTrackerV2UITests.swift; sourceTree = "<group>"; };
+		74B27D952C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeliveryTimeTrackerV2UITestsLaunchTests.swift; sourceTree = "<group>"; };
+		74B27DA22C8D5D8F00D214C9 /* DeliveryEntity+CoreDataClass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeliveryEntity+CoreDataClass.swift"; sourceTree = "<group>"; };
+		74B27DA32C8D5D8F00D214C9 /* DeliveryEntity+CoreDataProperties.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeliveryEntity+CoreDataProperties.swift"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		74B27D6C2C8D5CB800D214C9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74B27D822C8D5CB900D214C9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74B27D8C2C8D5CB900D214C9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		74B27D662C8D5CB800D214C9 = {
+			isa = PBXGroup;
+			children = (
+				74B27DA22C8D5D8F00D214C9 /* DeliveryEntity+CoreDataClass.swift */,
+				74B27DA32C8D5D8F00D214C9 /* DeliveryEntity+CoreDataProperties.swift */,
+				74B27D712C8D5CB800D214C9 /* DeliveryTimeTrackerV2 */,
+				74B27D882C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests */,
+				74B27D922C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests */,
+				74B27D702C8D5CB800D214C9 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		74B27D702C8D5CB800D214C9 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				74B27D6F2C8D5CB800D214C9 /* DeliveryTimeTrackerV2.app */,
+				74B27D852C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests.xctest */,
+				74B27D8F2C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		74B27D712C8D5CB800D214C9 /* DeliveryTimeTrackerV2 */ = {
+			isa = PBXGroup;
+			children = (
+				74B27D722C8D5CB800D214C9 /* DeliveryTimeTrackerV2App.swift */,
+				74B27D742C8D5CB800D214C9 /* Persistence.swift */,
+				74B27D792C8D5CB800D214C9 /* ContentView.swift */,
+				74B27D7B2C8D5CB900D214C9 /* Assets.xcassets */,
+				74B27D7D2C8D5CB900D214C9 /* DeliveryTimeTrackerV2.entitlements */,
+				74B27D762C8D5CB800D214C9 /* DeliveryTimeTrackerV2.xcdatamodeld */,
+				74B27D7E2C8D5CB900D214C9 /* Preview Content */,
+			);
+			path = DeliveryTimeTrackerV2;
+			sourceTree = "<group>";
+		};
+		74B27D7E2C8D5CB900D214C9 /* Preview Content */ = {
+			isa = PBXGroup;
+			children = (
+				74B27D7F2C8D5CB900D214C9 /* Preview Assets.xcassets */,
+			);
+			path = "Preview Content";
+			sourceTree = "<group>";
+		};
+		74B27D882C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests */ = {
+			isa = PBXGroup;
+			children = (
+				74B27D892C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests.swift */,
+			);
+			path = DeliveryTimeTrackerV2Tests;
+			sourceTree = "<group>";
+		};
+		74B27D922C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests */ = {
+			isa = PBXGroup;
+			children = (
+				74B27D932C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests.swift */,
+				74B27D952C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITestsLaunchTests.swift */,
+			);
+			path = DeliveryTimeTrackerV2UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		74B27D6E2C8D5CB800D214C9 /* DeliveryTimeTrackerV2 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 74B27D992C8D5CB900D214C9 /* Build configuration list for PBXNativeTarget "DeliveryTimeTrackerV2" */;
+			buildPhases = (
+				74B27D6B2C8D5CB800D214C9 /* Sources */,
+				74B27D6C2C8D5CB800D214C9 /* Frameworks */,
+				74B27D6D2C8D5CB800D214C9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DeliveryTimeTrackerV2;
+			productName = DeliveryTimeTrackerV2;
+			productReference = 74B27D6F2C8D5CB800D214C9 /* DeliveryTimeTrackerV2.app */;
+			productType = "com.apple.product-type.application";
+		};
+		74B27D842C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 74B27D9C2C8D5CB900D214C9 /* Build configuration list for PBXNativeTarget "DeliveryTimeTrackerV2Tests" */;
+			buildPhases = (
+				74B27D812C8D5CB900D214C9 /* Sources */,
+				74B27D822C8D5CB900D214C9 /* Frameworks */,
+				74B27D832C8D5CB900D214C9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				74B27D872C8D5CB900D214C9 /* PBXTargetDependency */,
+			);
+			name = DeliveryTimeTrackerV2Tests;
+			productName = DeliveryTimeTrackerV2Tests;
+			productReference = 74B27D852C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		74B27D8E2C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 74B27D9F2C8D5CB900D214C9 /* Build configuration list for PBXNativeTarget "DeliveryTimeTrackerV2UITests" */;
+			buildPhases = (
+				74B27D8B2C8D5CB900D214C9 /* Sources */,
+				74B27D8C2C8D5CB900D214C9 /* Frameworks */,
+				74B27D8D2C8D5CB900D214C9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				74B27D912C8D5CB900D214C9 /* PBXTargetDependency */,
+			);
+			name = DeliveryTimeTrackerV2UITests;
+			productName = DeliveryTimeTrackerV2UITests;
+			productReference = 74B27D8F2C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		74B27D672C8D5CB800D214C9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					74B27D6E2C8D5CB800D214C9 = {
+						CreatedOnToolsVersion = 15.4;
+					};
+					74B27D842C8D5CB900D214C9 = {
+						CreatedOnToolsVersion = 15.4;
+						TestTargetID = 74B27D6E2C8D5CB800D214C9;
+					};
+					74B27D8E2C8D5CB900D214C9 = {
+						CreatedOnToolsVersion = 15.4;
+						TestTargetID = 74B27D6E2C8D5CB800D214C9;
+					};
+				};
+			};
+			buildConfigurationList = 74B27D6A2C8D5CB800D214C9 /* Build configuration list for PBXProject "DeliveryTimeTrackerV2" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 74B27D662C8D5CB800D214C9;
+			productRefGroup = 74B27D702C8D5CB800D214C9 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				74B27D6E2C8D5CB800D214C9 /* DeliveryTimeTrackerV2 */,
+				74B27D842C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests */,
+				74B27D8E2C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		74B27D6D2C8D5CB800D214C9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74B27D802C8D5CB900D214C9 /* Preview Assets.xcassets in Resources */,
+				74B27D7C2C8D5CB900D214C9 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74B27D832C8D5CB900D214C9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74B27D8D2C8D5CB900D214C9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		74B27D6B2C8D5CB800D214C9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74B27D782C8D5CB800D214C9 /* DeliveryTimeTrackerV2.xcdatamodeld in Sources */,
+				74B27D732C8D5CB800D214C9 /* DeliveryTimeTrackerV2App.swift in Sources */,
+				74B27D7A2C8D5CB800D214C9 /* ContentView.swift in Sources */,
+				74B27D752C8D5CB800D214C9 /* Persistence.swift in Sources */,
+				74B27DA42C8D5D8F00D214C9 /* DeliveryEntity+CoreDataClass.swift in Sources */,
+				74B27DA52C8D5D8F00D214C9 /* DeliveryEntity+CoreDataProperties.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74B27D812C8D5CB900D214C9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74B27D8A2C8D5CB900D214C9 /* DeliveryTimeTrackerV2Tests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74B27D8B2C8D5CB900D214C9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74B27D962C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITestsLaunchTests.swift in Sources */,
+				74B27D942C8D5CB900D214C9 /* DeliveryTimeTrackerV2UITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		74B27D872C8D5CB900D214C9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 74B27D6E2C8D5CB800D214C9 /* DeliveryTimeTrackerV2 */;
+			targetProxy = 74B27D862C8D5CB900D214C9 /* PBXContainerItemProxy */;
+		};
+		74B27D912C8D5CB900D214C9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 74B27D6E2C8D5CB800D214C9 /* DeliveryTimeTrackerV2 */;
+			targetProxy = 74B27D902C8D5CB900D214C9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		74B27D972C8D5CB900D214C9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		74B27D982C8D5CB900D214C9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		74B27D9A2C8D5CB900D214C9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = DeliveryTimeTrackerV2/DeliveryTimeTrackerV2.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"DeliveryTimeTrackerV2/Preview Content\"";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pawel.deliverytracker.DeliveryTimeTrackerV2;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		74B27D9B2C8D5CB900D214C9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = DeliveryTimeTrackerV2/DeliveryTimeTrackerV2.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"DeliveryTimeTrackerV2/Preview Content\"";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pawel.deliverytracker.DeliveryTimeTrackerV2;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		74B27D9D2C8D5CB900D214C9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pawel.deliverytracker.DeliveryTimeTrackerV2Tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DeliveryTimeTrackerV2.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DeliveryTimeTrackerV2";
+			};
+			name = Debug;
+		};
+		74B27D9E2C8D5CB900D214C9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pawel.deliverytracker.DeliveryTimeTrackerV2Tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DeliveryTimeTrackerV2.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DeliveryTimeTrackerV2";
+			};
+			name = Release;
+		};
+		74B27DA02C8D5CB900D214C9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pawel.deliverytracker.DeliveryTimeTrackerV2UITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = DeliveryTimeTrackerV2;
+			};
+			name = Debug;
+		};
+		74B27DA12C8D5CB900D214C9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pawel.deliverytracker.DeliveryTimeTrackerV2UITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = DeliveryTimeTrackerV2;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		74B27D6A2C8D5CB800D214C9 /* Build configuration list for PBXProject "DeliveryTimeTrackerV2" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				74B27D972C8D5CB900D214C9 /* Debug */,
+				74B27D982C8D5CB900D214C9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		74B27D992C8D5CB900D214C9 /* Build configuration list for PBXNativeTarget "DeliveryTimeTrackerV2" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				74B27D9A2C8D5CB900D214C9 /* Debug */,
+				74B27D9B2C8D5CB900D214C9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		74B27D9C2C8D5CB900D214C9 /* Build configuration list for PBXNativeTarget "DeliveryTimeTrackerV2Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				74B27D9D2C8D5CB900D214C9 /* Debug */,
+				74B27D9E2C8D5CB900D214C9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		74B27D9F2C8D5CB900D214C9 /* Build configuration list for PBXNativeTarget "DeliveryTimeTrackerV2UITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				74B27DA02C8D5CB900D214C9 /* Debug */,
+				74B27DA12C8D5CB900D214C9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCVersionGroup section */
+		74B27D762C8D5CB800D214C9 /* DeliveryTimeTrackerV2.xcdatamodeld */ = {
+			isa = XCVersionGroup;
+			children = (
+				74B27D772C8D5CB800D214C9 /* DeliveryTimeTrackerV2.xcdatamodel */,
+			);
+			currentVersion = 74B27D772C8D5CB800D214C9 /* DeliveryTimeTrackerV2.xcdatamodel */;
+			path = DeliveryTimeTrackerV2.xcdatamodeld;
+			sourceTree = "<group>";
+			versionGroupType = wrapper.xcdatamodel;
+		};
+/* End XCVersionGroup section */
+	};
+	rootObject = 74B27D672C8D5CB800D214C9 /* Project object */;
+}
