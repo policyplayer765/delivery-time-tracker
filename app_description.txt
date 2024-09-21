@@ -1,0 +1,29 @@
+Purpose: This app is designed for delivery drivers to track their delivery times between their headquarters and various stops. It helps drivers optimize their routes by predicting estimated times based on historical data and case load. The app also provides a way to store and recall previously visited locations for future deliveries.
+
+Core Features:
+
+Add Stops: The user adds a list of stops for their shift, with the option to select from a dropdown of previously visited stores or enter a new address. The app allows customization of store addresses and case counts.
+
+Google Maps API Integration: The app uses the Google Maps Distance Matrix API to calculate travel times between stops, generating expected arrival times. These times are based on real-time traffic data and are displayed within the app.
+
+Delivery Predictions: For each stop, the app records:
+
+The store’s name.
+The delivery address.
+The number of cases delivered.
+The time spent at the store.
+If the store has never been visited, the app calculates average delivery times based on previous deliveries to similar stores.
+Historical Data Storage: All deliveries and their associated data are saved using CoreData. When a store is visited for the first time, its address and delivery time are stored for future use, allowing the app to make predictions more accurately over time.
+
+User Interaction:
+
+The app allows the user to dynamically add new stops to the shift and generate expected arrival times based on input from Google Maps.
+It includes buttons for generating times, clearing the current list, saving new stores, and viewing a list of saved stores.
+Data is presented in a list, which the user can manage (e.g., delete stops or view details about each delivery).
+Logging: A custom logging system is in place to capture debugging information to a local file. All outputs, including print statements and errors, are logged for future inspection.
+
+Predicted Times Generation: The user can set a dispatch time, and the app will calculate the expected travel time and arrival time for each stop on the route using the Google API.
+
+Saved Stores View: There’s a view dedicated to listing all saved stores, where users can manage (view, delete) previously stored addresses and store names.
+
+Data Persistence: The app uses CoreData to persist both the list of stops and store information, ensuring data is saved between sessions.
