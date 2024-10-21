@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		74C679E42CA11FAF00C7DDAC /* SwiftBasicFormat in Frameworks */ = {isa = PBXBuildFile; productRef = 74C679E32CA11FAF00C7DDAC /* SwiftBasicFormat */; };
+		74C679E62CA11FAF00C7DDAC /* SwiftCompilerPlugin in Frameworks */ = {isa = PBXBuildFile; productRef = 74C679E52CA11FAF00C7DDAC /* SwiftCompilerPlugin */; };
+		74C679E82CA11FAF00C7DDAC /* SwiftDiagnostics in Frameworks */ = {isa = PBXBuildFile; productRef = 74C679E72CA11FAF00C7DDAC /* SwiftDiagnostics */; };
+		74C679EA2CA11FAF00C7DDAC /* SwiftIDEUtils in Frameworks */ = {isa = PBXBuildFile; productRef = 74C679E92CA11FAF00C7DDAC /* SwiftIDEUtils */; };
+		74C679EC2CA11FAF00C7DDAC /* SwiftOperators in Frameworks */ = {isa = PBXBuildFile; productRef = 74C679EB2CA11FAF00C7DDAC /* SwiftOperators */; };
 		74E2BA2C2C8E1B1C00D35111 /* DeliveryTimeTrackerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74E2BA2B2C8E1B1C00D35111 /* DeliveryTimeTrackerApp.swift */; };
 		74E2BA2E2C8E1B1C00D35111 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74E2BA2D2C8E1B1C00D35111 /* ContentView.swift */; };
 		74E2BA302C8E1B1D00D35111 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 74E2BA2F2C8E1B1D00D35111 /* Assets.xcassets */; };
@@ -36,6 +41,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		74AD13E22CB43714000CC42E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		74E2BA282C8E1B1C00D35111 /* DeliveryTimeTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DeliveryTimeTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		74E2BA2B2C8E1B1C00D35111 /* DeliveryTimeTrackerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeliveryTimeTrackerApp.swift; sourceTree = "<group>"; };
 		74E2BA2D2C8E1B1C00D35111 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -55,6 +61,11 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				74C679E82CA11FAF00C7DDAC /* SwiftDiagnostics in Frameworks */,
+				74C679EA2CA11FAF00C7DDAC /* SwiftIDEUtils in Frameworks */,
+				74C679E62CA11FAF00C7DDAC /* SwiftCompilerPlugin in Frameworks */,
+				74C679E42CA11FAF00C7DDAC /* SwiftBasicFormat in Frameworks */,
+				74C679EC2CA11FAF00C7DDAC /* SwiftOperators in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -98,6 +109,7 @@
 		74E2BA2A2C8E1B1C00D35111 /* DeliveryTimeTracker */ = {
 			isa = PBXGroup;
 			children = (
+				74AD13E22CB43714000CC42E /* Info.plist */,
 				74E2BA2B2C8E1B1C00D35111 /* DeliveryTimeTrackerApp.swift */,
 				74E2BA2D2C8E1B1C00D35111 /* ContentView.swift */,
 				74E2BA2F2C8E1B1D00D35111 /* Assets.xcassets */,
@@ -143,12 +155,20 @@
 				74E2BA242C8E1B1C00D35111 /* Sources */,
 				74E2BA252C8E1B1C00D35111 /* Frameworks */,
 				74E2BA262C8E1B1C00D35111 /* Resources */,
+				746C7F552CBBB3AC00CFC8E8 /* ShellScript */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			name = DeliveryTimeTracker;
+			packageProductDependencies = (
+				74C679E32CA11FAF00C7DDAC /* SwiftBasicFormat */,
+				74C679E52CA11FAF00C7DDAC /* SwiftCompilerPlugin */,
+				74C679E72CA11FAF00C7DDAC /* SwiftDiagnostics */,
+				74C679E92CA11FAF00C7DDAC /* SwiftIDEUtils */,
+				74C679EB2CA11FAF00C7DDAC /* SwiftOperators */,
+			);
 			productName = DeliveryTimeTracker;
 			productReference = 74E2BA282C8E1B1C00D35111 /* DeliveryTimeTracker.app */;
 			productType = "com.apple.product-type.application";
@@ -197,7 +217,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1540;
-				LastUpgradeCheck = 1540;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					74E2BA272C8E1B1C00D35111 = {
 						CreatedOnToolsVersion = 15.4;
@@ -221,6 +241,9 @@
 				Base,
 			);
 			mainGroup = 74E2BA1F2C8E1B1C00D35111;
+			packageReferences = (
+				74C679E22CA11FAF00C7DDAC /* XCRemoteSwiftPackageReference "swift-syntax" */,
+			);
 			productRefGroup = 74E2BA292C8E1B1C00D35111 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -257,6 +280,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		746C7F552CBBB3AC00CFC8E8 /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if which swiftlint >/dev/null; then\n  swiftlint\nelse\n  echo \"warning: SwiftLint not installed, download from https://github.com/realm/SwiftLint\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		74E2BA242C8E1B1C00D35111 /* Sources */ = {
@@ -433,6 +476,10 @@
 				DEVELOPMENT_TEAM = R98MM8Z4MP;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DeliveryTimeTracker/Info.plist;
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "";
+				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -462,6 +509,10 @@
 				DEVELOPMENT_TEAM = R98MM8Z4MP;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DeliveryTimeTracker/Info.plist;
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "";
+				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -483,7 +534,6 @@
 		74E2BA552C8E1B1D00D35111 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -503,7 +553,6 @@
 		74E2BA562C8E1B1D00D35111 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -523,7 +572,6 @@
 		74E2BA582C8E1B1D00D35111 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = R98MM8Z4MP;
@@ -541,7 +589,6 @@
 		74E2BA592C8E1B1D00D35111 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = R98MM8Z4MP;
@@ -596,6 +643,45 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		74C679E22CA11FAF00C7DDAC /* XCRemoteSwiftPackageReference "swift-syntax" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-syntax.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 600.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		74C679E32CA11FAF00C7DDAC /* SwiftBasicFormat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 74C679E22CA11FAF00C7DDAC /* XCRemoteSwiftPackageReference "swift-syntax" */;
+			productName = SwiftBasicFormat;
+		};
+		74C679E52CA11FAF00C7DDAC /* SwiftCompilerPlugin */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 74C679E22CA11FAF00C7DDAC /* XCRemoteSwiftPackageReference "swift-syntax" */;
+			productName = SwiftCompilerPlugin;
+		};
+		74C679E72CA11FAF00C7DDAC /* SwiftDiagnostics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 74C679E22CA11FAF00C7DDAC /* XCRemoteSwiftPackageReference "swift-syntax" */;
+			productName = SwiftDiagnostics;
+		};
+		74C679E92CA11FAF00C7DDAC /* SwiftIDEUtils */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 74C679E22CA11FAF00C7DDAC /* XCRemoteSwiftPackageReference "swift-syntax" */;
+			productName = SwiftIDEUtils;
+		};
+		74C679EB2CA11FAF00C7DDAC /* SwiftOperators */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 74C679E22CA11FAF00C7DDAC /* XCRemoteSwiftPackageReference "swift-syntax" */;
+			productName = SwiftOperators;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCVersionGroup section */
 		74E2BA362C8E1B1D00D35111 /* DeliveryTimeTracker.xcdatamodeld */ = {
