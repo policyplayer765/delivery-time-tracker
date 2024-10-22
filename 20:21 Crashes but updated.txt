@@ -1,0 +1,1754 @@
+import SwiftUI
+import CoreData
+import Foundation
+import CoreLocation
+import MapKit
+import Combine
+import PhotosUI // Import PhotosUI for PhotosPickerItem
+import Vision
+import AVFoundation
+
+// MARK: - GeocodingCache Singleton Class
+class GeocodingCache {
+    static let shared = GeocodingCache()
+    private init() {}
+    
+    private var cache: [String: CLLocation] = [:]
+    private var geocodingQueue: [(address: String, completion: (CLLocation?) -> Void)] = []
+    private var isGeocoding: Bool = false
+    
+    /// Retrieves the cached location for a given address if available.
+    func getLocation(for address: String) -> CLLocation? {
+        return cache[address.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)]
+    }
+    
+    /// Sets the cached location for a given address.
+    func setLocation(_ location: CLLocation, for address: String) {
+        cache[address.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)] = location
+    }
+    
+    /// Queues a geocoding request to ensure rate limits are respected.
+    func geocode(address: String, completion: @escaping (CLLocation?) -> Void) {
+        let normalizedAddress = address.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        // Check cache first
+        if let cachedLocation = getLocation(for: normalizedAddress) {
+            completion(cachedLocation)
+            return
+        }
+        
+        // Append to queue
+        geocodingQueue.append((address: normalizedAddress, completion: completion))
+        
+        // Start processing if not already
+        processQueue()
+    }
+    
+    /// Processes the geocoding queue, ensuring only one request is active at a time.
+    private func processQueue() {
+        guard !isGeocoding, !geocodingQueue.isEmpty else { return }
+        isGeocoding = true
+        
+        let currentRequest = geocodingQueue.removeFirst()
+        let geocoder = CLGeocoder()
+        
+        geocoder.geocodeAddressString(currentRequest.address) { placemarks, error in
+            var location: CLLocation? = nil
+            if let placemark = placemarks?.first, let loc = placemark.location {
+                location = loc
+                self.setLocation(loc, for: currentRequest.address)
+            }
+            
+            if let error = error {
+                Logger.shared.log("Geocoding error for address '\(currentRequest.address)': \(error.localizedDescription)")
+            } else if location == nil {
+                Logger.shared.log("No location found for address: \(currentRequest.address)")
+            }
+            
+            // Execute the completion handler
+            currentRequest.completion(location)
+            
+            self.isGeocoding = false
+            self.processQueue() // Process the next request in the queue
+        }
+    }
+}
+
+// MARK: - StatusViewModel
+class StatusViewModel: ObservableObject {
+    @Published var currentStatus: String = ""
+}
+
+// MARK: - EstimatedStopInfo Struct
+struct EstimatedStopInfo {
+    var estimatedArrivalTime: String
+    var travelTime: String
+    var serviceTime: String
+}
+
+// MARK: - ContentView
+struct ContentView: View {
+    @StateObject private var statusViewModel = StatusViewModel()
+    
+    var body: some View {
+        NavigationStack {
+            AddStopView()
+                .environmentObject(statusViewModel) // Inject into environment
+                .onAppear {
+                    print("Testing: ContentView has appeared and logging has started.")
+                }
+        }
+    }
+}
+
+// MARK: - AddStopView (Main Page)
+struct AddStopView: View {
+    @Environment(\.managedObjectContext) private var viewContext
+    @EnvironmentObject var statusViewModel: StatusViewModel
+
+    @State private var storeName = "Wendy's"
+    @State private var address = ""
+    @State private var caseCount: Int64 = 0
+    @State private var estimatedTimes: [String: EstimatedStopInfo] = [:]
+    @State private var selectedStoreAddresses: [String] = []
+    @State private var isAddressDropdownVisible = false
+    @State private var isEstimate: Bool = true
+    @State private var showSavedStoresView = false
+    @State private var filteredAddresses: [String] = []
+    @State private var departureTime = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date()) ?? Date()
+    @State private var showStoredDataView = false
+    @State private var quickSelectTime = "Select"
+    @State private var showTrackingView = false
+    @State private var currentStops: [DeliveryEntity] = []
+
+    // Change selectedImages to use PhotosPickerItem
+    @State private var selectedImages: [PhotosPickerItem] = []
+    @State private var isImagePickerPresented: Bool = false
+
+    // DateFormatter to parse and format arrival times consistently
+    private var dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        return formatter
+    }()
+
+    // Fetch deliveries that are part of the route
+    @FetchRequest(
+        sortDescriptors: [NSSortDescriptor(keyPath: \DeliveryEntity.date, ascending: true)],
+        predicate: NSPredicate(format: "isRouteStop == true"),
+        animation: .default
+    )
+    private var deliveries: FetchedResults<DeliveryEntity>
+
+    var body: some View {
+        VStack {
+            Form {
+                // Departure Time Picker
+                HStack {
+                    DatePicker("Departure Time", selection: $departureTime, displayedComponents: .hourAndMinute)
+                    Picker("", selection: $quickSelectTime) {
+                        Text("Select").tag("Select")
+                        Text("Now").tag("Now")
+                        Text("5 minutes").tag("5 minutes")
+                        Text("10 minutes").tag("10 minutes")
+                        Text("15 minutes").tag("15 minutes")
+                        Text("30 minutes").tag("30 minutes")
+                        Text("1 hour").tag("1 hour")
+                    }
+                    .pickerStyle(MenuPickerStyle())
+                    .onChange(of: quickSelectTime) { oldValue, newValue in
+                        updateDepartureTime(quickSelectTime: newValue)
+                    }
+                }
+
+                // Store Picker with hardcoded stores
+                let storeNames = ["Test", "Wendy's", "Papa Murphy's", "Texas Roadhouse", "Einstein Bagels", "Panda Express", "Bubba's", "Panera"]
+
+                Picker("Select Store", selection: $storeName) {
+                    ForEach(storeNames, id: \.self) { store in
+                        Text(store).tag(store)
+                    }
+                }
+                .onAppear {
+                    if !storeNames.contains(storeName) {
+                        storeName = "Wendy's"
+                    }
+                }
+                .onChange(of: storeName) {
+                    loadStoreAddresses(storeName: storeName)
+                }
+
+                // Address Text Field with suggestions
+                TextField("Enter a New Address", text: $address)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onChange(of: address) {
+                        filterAddresses(query: address)
+                    }
+                    .autocapitalization(.none)
+                    .disableAutocorrection(true)
+                
+                // Address Suggestions Dropdown
+                if !filteredAddresses.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(filteredAddresses, id: \.self) { suggestedAddress in
+                            Button(action: {
+                                address = suggestedAddress
+                                filteredAddresses = []  // Clear suggestions after selection
+                            }) {
+                                Text(suggestedAddress)
+                                    .padding(5)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Color(.systemGray6))
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 150)  // Limit the height of the suggestions list
+                    .background(Color.white)
+                    .cornerRadius(5)
+                    .shadow(radius: 2)
+                    .padding(.horizontal) // Add padding to avoid tight constraints
+                }
+
+                // Case Count Input
+                TextField("Case Count", value: $caseCount, formatter: NumberFormatter())
+                    .keyboardType(.numberPad)
+
+                // Add Stop Button
+                Button(action: {
+                    addStop()
+                }, label: {
+                    Text("Add Stop")
+                })
+
+                // Upload Images Button
+                Button(action: {
+                    isImagePickerPresented = true
+                }) {
+                    Text("Upload Images")
+                }
+                .photosPicker(isPresented: $isImagePickerPresented, selection: $selectedImages, matching: .images)
+                .onChange(of: selectedImages) { oldImages, newImages in
+                    if !newImages.isEmpty { // Ensure there's something new to process
+                        processImages()
+                    }
+                }
+            }
+
+            // First row of buttons
+            HStack {
+                // Generate Expected Times Button
+                Button(action: generateExpectedTimes) {
+                    Text("Generate Times")
+                        .font(.caption)
+                        .padding(5)
+                        .background(Color.green)
+                        .foregroundColor(.white)
+                        .cornerRadius(5)
+                }
+
+                // Clear List Button
+                Button(action: clearCurrentList) {
+                    Text("Clear List")
+                        .font(.caption)
+                        .padding(5)
+                        .background(Color.red)
+                        .foregroundColor(.white)
+                        .cornerRadius(5)
+                }
+
+                // Clear Times Button
+                Button(action: {
+                    estimatedTimes.removeAll()
+                    Logger.shared.log("Cleared all estimated times.")
+                    statusViewModel.currentStatus = "All estimated times cleared."
+                }) {
+                    Text("Clear Times")
+                        .font(.caption)
+                        .padding(5)
+                        .background(Color.orange)
+                        .foregroundColor(.white)
+                        .cornerRadius(5)
+                }
+            }
+
+            // Second row of buttons
+            HStack {
+                // Navigate to Saved Stores Button
+                Button(action: { showSavedStoresView = true }) {
+                    Text("Saved Stores")
+                        .font(.caption)
+                        .padding(5)
+                        .background(Color.gray)
+                        .foregroundColor(.white)
+                        .cornerRadius(5)
+                }
+                // Start Tracking Button
+                Button(action: {
+                    // Set currentStops to the deliveries and show tracking view
+                    currentStops = Array(deliveries) // Prepare stops to pass to TrackingView
+                    showTrackingView = true
+                }) {
+                    Text("Start Tracking")
+                        .font(.caption)
+                        .padding(5)
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(5)
+                }
+
+                // Button to navigate to StoredDataView
+                Button(action: { showStoredDataView = true }) {
+                    Text("Stored Data")
+                        .font(.caption)
+                        .padding(5)
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(5)
+                }
+            }
+
+            // Display current status from StatusViewModel
+            if !statusViewModel.currentStatus.isEmpty {
+                Text(statusViewModel.currentStatus)
+                    .font(.headline)
+                    .padding()
+            }
+
+            // List of Deliveries
+            List {
+                ForEach(deliveries, id: \.objectID) { delivery in
+                    VStack(alignment: .leading) {
+                        Text("Store: \(delivery.storeName ?? "Unknown Store")")
+                        Text("Address: \(delivery.address ?? "Unknown Address")")
+                        Text("Cases: \(delivery.caseCount)")
+                        if let estimatedInfo = estimatedTimes[delivery.address ?? ""] {
+                            Text("Expected Arrival: \(estimatedInfo.estimatedArrivalTime)")
+                            Text("Travel Time: \(estimatedInfo.travelTime)")
+                            Text("Service Time: \(estimatedInfo.serviceTime)")
+                        } else {
+                            Text("Expected Time: No Data Available")
+                        }
+                        if delivery.isCompleted {
+                            Text("Status: Completed")
+                                .foregroundColor(.gray)
+                        }
+                    }
+                }
+                .onDelete(perform: deleteDelivery)
+            }
+            .frame(maxHeight: 400)
+        }
+        .sheet(isPresented: $showSavedStoresView) {
+            SavedStoresView()
+                .environment(\.managedObjectContext, viewContext)
+                .environmentObject(statusViewModel) // Pass the environment object
+        }
+        // Use the new NavigationLink approach
+        .navigationDestination(isPresented: $showTrackingView) {
+            TrackingView(stops: currentStops)
+                .environmentObject(statusViewModel) // Pass the environment object
+        }
+        .sheet(isPresented: $showStoredDataView) {
+            StoredDataView()
+                .environment(\.managedObjectContext, viewContext)
+                .environmentObject(statusViewModel) // Pass the environment object
+        }
+    }
+
+    // MARK: - Process Images
+    private func processImages() {
+        for item in selectedImages {
+            // Get the UIImage from PhotosPickerItem
+            item.loadTransferable(type: Data.self) { result in
+                switch result {
+                case .success(let data):
+                    if let data = data, let image = UIImage(data: data) {
+                        print("Successfully loaded image: \(image)")
+                        // Extract data from the image using OCR
+                        extractDataFromImage(image)
+                    } else {
+                        print("Failed to convert data to image.")
+                    }
+                case .failure(let error):
+                    print("Error loading image: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    // MARK: - Extract Data from Image
+    private func extractDataFromImage(_ image: UIImage) {
+        // Implement OCR using Vision framework
+        let request = VNRecognizeTextRequest { (request, error) in
+            // Directly check for error without binding
+            guard error == nil else {
+                return // Or handle the error as needed
+            }
+
+            guard let results = request.results as? [VNRecognizedTextObservation] else {
+                return
+            }
+
+            // Join all extracted text lines
+            let extractedText = results.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+
+            if !extractedText.isEmpty {
+                // Call to process extracted text to filter and show stops
+                self.processExtractedText(extractedText)
+            }
+        }
+
+        request.recognitionLevel = .accurate
+
+        // Create a request handler
+        guard let cgImage = image.cgImage else {
+            return
+        }
+
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+
+        do {
+            try handler.perform([request])
+        } catch {
+            print("Failed to perform text recognition: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Process Extracted Text
+    func processExtractedText(_ text: String) {
+        // Split the text into lines
+        let lines = text.split(separator: "\n").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+
+        // Initialize an empty array to hold the stops
+        var stops: [(storeName: String, fullAddress: String, caseCount: String)] = []
+
+        for (index, line) in lines.enumerated() {
+            // Check if the line is a valid stop number (5-200 in increments of 5)
+            if let stopNumber = Int(line), stopNumber >= 5, stopNumber <= 200, stopNumber % 5 == 0 {
+                // Call the helper function to extract stop details
+                if let extractedDetails = extractStopDetails(lines: lines, startIndex: index) {
+                    stops.append(extractedDetails)
+
+                    // Automatically add the stop using extracted details
+                    addStop(storeName: extractedDetails.storeName, address: extractedDetails.fullAddress, caseCount: Int64(extractedDetails.caseCount) ?? 0)
+                }
+            }
+        }
+
+        // Print the final extracted stops
+        for stop in stops {
+            print("Store: \(stop.storeName), Full Address: \(stop.fullAddress), Case Count: \(stop.caseCount)")
+        }
+    }
+
+    // MARK: - Helper Function
+    func extractStopDetails(lines: [String], startIndex: Int) -> (storeName: String, fullAddress: String, caseCount: String)? {
+        // Ensure there are enough lines after the stop number
+        guard startIndex + 7 < lines.count else {
+            print("Not enough lines after stop number at index \(startIndex).")
+            return nil
+        }
+
+        // Extract store name and remove the number part
+        let storeNameWithNumber = lines[startIndex + 2]
+        var storeName = storeNameWithNumber.components(separatedBy: " #").first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+        // Change "Einstein" to "Einstein Bagels"
+        if storeName.contains("Einstein") {
+            storeName = "Einstein Bagels" // Update the local variable instead of self.storeName
+        }
+
+        let addressPart1 = lines[startIndex + 4] // 5th line after stop number
+        let addressPart2 = lines[startIndex + 5] // 6th line after stop number
+
+        // Extract case count from the line containing "CS"
+        let caseCountRaw = lines[startIndex + 7] // 8th line after stop number
+        let caseCount = caseCountRaw.components(separatedBy: "CS |").first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+        let fullAddress = "\(addressPart1) \(addressPart2)".trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Print the details extracted by the helper function
+        print("Extracted from Helper Function:")
+        print("Store: \(storeName), Full Address: \(fullAddress), Case Count: \(caseCount)")
+
+        return (storeName: storeName, fullAddress: fullAddress, caseCount: caseCount)
+    }
+
+    // MARK: - Update Departure Time
+    private func updateDepartureTime(quickSelectTime: String) {
+        let now = Date()
+        switch quickSelectTime {
+        case "Now":
+            departureTime = now.addingTimeInterval(60) // 1 minute from now
+        case "5 minutes":
+            departureTime = now.addingTimeInterval(5 * 60)
+        case "10 minutes":
+            departureTime = now.addingTimeInterval(10 * 60)
+        case "15 minutes":
+            departureTime = now.addingTimeInterval(15 * 60)
+        case "30 minutes":
+            departureTime = now.addingTimeInterval(30 * 60)
+        case "1 hour":
+            departureTime = now.addingTimeInterval(60 * 60)
+        default:
+            break
+        }
+    }
+
+    // MARK: - Load Store Addresses
+    private func loadStoreAddresses(storeName: String) {
+        let request: NSFetchRequest<DeliveryEntity> = DeliveryEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "storeName == %@ AND isRouteStop == false", storeName) // Fetch only saved store addresses
+
+        do {
+            let stores = try viewContext.fetch(request)
+            // Ensure addresses are unique and non-empty
+            selectedStoreAddresses = Array(Set(stores.compactMap { $0.address }.filter { !$0.isEmpty }))
+            isAddressDropdownVisible = !selectedStoreAddresses.isEmpty
+            filterAddresses(query: "") // Populate all addresses as suggestions immediately
+        } catch {
+            selectedStoreAddresses = []
+            isAddressDropdownVisible = false
+            filteredAddresses = []
+            print("Error loading store addresses: \(error)")
+        }
+    }
+
+    // MARK: - Filter Addresses
+    private func filterAddresses(query: String) {
+        if query.isEmpty {
+            filteredAddresses = selectedStoreAddresses // Show all addresses when query is empty
+        } else {
+            filteredAddresses = selectedStoreAddresses.filter { $0.localizedCaseInsensitiveContains(query) }
+        }
+    }
+
+    // MARK: - Add Stop
+    private func addStop(storeName: String? = nil, address: String? = nil, caseCount: Int64? = nil) {
+        let stopAddress = address ?? self.address
+        let stopStoreName = storeName ?? self.storeName
+
+        // Removed duplicate check to allow multiple stops with the same address
+
+        // Proceed to add the stop
+        let newStop = DeliveryEntity(context: viewContext)
+        newStop.storeName = stopStoreName
+        newStop.address = stopAddress
+        newStop.caseCount = caseCount ?? self.caseCount
+        newStop.date = Date()
+        newStop.isCompleted = false
+        newStop.isRouteStop = true
+
+        // Save context to persist the new stop
+        do {
+            try viewContext.save()
+            DispatchQueue.main.async { // Ensure this runs on the main thread
+                self.statusViewModel.currentStatus = "Added new stop: \(stopAddress)"
+            }
+            resetForm()
+        } catch {
+            print("Error adding stop: \(error)")
+            DispatchQueue.main.async { // Ensure this runs on the main thread
+                self.statusViewModel.currentStatus = "Error adding stop: \(error.localizedDescription)"
+            }
+        }
+
+        // Save the address to Saved Stores if not already saved
+        saveAddressToSavedStores(storeName: stopStoreName, address: stopAddress)
+    }
+
+    // MARK: - Save Address to Saved Stores
+    private func saveAddressToSavedStores(storeName: String, address: String) {
+        let normalizedStoreName = storeName.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedAddress = address.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        // Check if the store already exists in Saved Stores
+        let savedStoresRequest: NSFetchRequest<DeliveryEntity> = DeliveryEntity.fetchRequest()
+        savedStoresRequest.predicate = NSPredicate(format: "storeName ==[c] %@ AND address ==[c] %@ AND isRouteStop == false", normalizedStoreName, normalizedAddress)
+
+        do {
+            let existingStores = try viewContext.fetch(savedStoresRequest)
+            if existingStores.isEmpty {
+                // Save the store as a new Saved Store
+                let newStore = DeliveryEntity(context: viewContext)
+                newStore.storeName = normalizedStoreName.capitalized // Optionally capitalize for display
+                newStore.address = normalizedAddress.capitalized // Optionally capitalize for display
+                newStore.caseCount = 0 // Initialize caseCount or set as needed
+                newStore.date = Date()
+                newStore.isCompleted = false
+                newStore.isRouteStop = false
+
+                try viewContext.save()
+                Logger.shared.log("Saved new store: \(normalizedStoreName) at address: \(normalizedAddress)")
+                DispatchQueue.main.async {
+                    self.statusViewModel.currentStatus = "Saved new store: \(normalizedStoreName.capitalized)"
+                }
+            } else {
+                // Store already exists; no action needed
+                Logger.shared.log("Store already exists: \(normalizedStoreName) at address: \(normalizedAddress). Not saving duplicate.")
+            }
+        } catch let error as NSError where error.code == 2067 { // Unique constraint violation
+            print("Store already exists with unique constraint: \(error), \(error.userInfo)")
+            DispatchQueue.main.async {
+                self.statusViewModel.currentStatus = "Store already exists."
+            }
+        } catch {
+            print("Error saving store: \(error)")
+            DispatchQueue.main.async {
+                self.statusViewModel.currentStatus = "Error saving store: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    // MARK: - Reset Form
+    private func resetForm() {
+        storeName = "Wendy's"
+        address = ""
+        caseCount = 0
+        // Do not clear selectedStoreAddresses to retain loaded addresses
+        isAddressDropdownVisible = false
+    }
+
+    // MARK: - Clear Current List
+    private func clearCurrentList() {
+        // Clear only the current stops for the night (route stops)
+        for delivery in deliveries where delivery.isRouteStop {
+            // Instead of deleting, just set the isRouteStop property to false
+            delivery.isRouteStop = false
+        }
+
+        do {
+            try viewContext.save() // Save the changes to the context
+            print("Cleared current list of route stops.")
+            statusViewModel.currentStatus = "Cleared current route stops."
+
+            // Reset selectedImages to allow new uploads
+            selectedImages = []
+        } catch {
+            print("Error clearing current list: \(error)")
+            statusViewModel.currentStatus = "Error clearing route stops: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Delete Delivery
+    private func deleteDelivery(at offsets: IndexSet) {
+        for index in offsets {
+            let deliveryToDelete = deliveries[index]
+            viewContext.delete(deliveryToDelete)
+        }
+
+        do {
+            try viewContext.save()
+            statusViewModel.currentStatus = "Deleted selected delivery."
+        } catch {
+            print("Error deleting stop: \(error)")
+            statusViewModel.currentStatus = "Error deleting delivery: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Save Store
+    private func saveStore() {
+        let storeAddress = address
+        let storeNameToSave = storeName
+
+        // Check if the store and address are already saved
+        let request: NSFetchRequest<DeliveryEntity> = DeliveryEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "storeName == %@ AND address == %@ AND isRouteStop == false", storeNameToSave, storeAddress)
+
+        do {
+            let existingStores = try viewContext.fetch(request)
+            if existingStores.isEmpty {
+                let newStore = DeliveryEntity(context: viewContext)
+                newStore.storeName = storeNameToSave
+                newStore.address = storeAddress
+                newStore.caseCount = caseCount
+                newStore.date = Date()
+                newStore.isRouteStop = false  // This is not a route stop
+
+                try viewContext.save()
+                statusViewModel.currentStatus = "Saved new store: \(storeNameToSave)"
+                resetForm()
+            } else {
+                statusViewModel.currentStatus = "Store already exists. Not saved again."
+            }
+
+        } catch {
+            print("Error saving store: \(error)")
+            statusViewModel.currentStatus = "Error saving store: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Get Estimated Service Time
+    private func getEstimatedServiceTime(for delivery: DeliveryEntity) -> TimeInterval {
+        // Fetch all completed deliveries for the same address or store
+        let addressPredicate = NSPredicate(format: "address == %@ AND isCompleted == true AND endTime != nil AND startTime != nil", delivery.address ?? "")
+        let storeNamePredicate = NSPredicate(format: "storeName == %@ AND isCompleted == true AND endTime != nil AND startTime != nil", delivery.storeName ?? "")
+
+        let request: NSFetchRequest<DeliveryEntity> = DeliveryEntity.fetchRequest()
+        var deliveriesData: [DeliveryEntity] = []
+
+        // Try to fetch data for the same address
+        request.predicate = addressPredicate
+        do {
+            deliveriesData = try viewContext.fetch(request)
+            if deliveriesData.isEmpty {
+                // If no data for the address, try to fetch data for the same store name
+                request.predicate = storeNamePredicate
+                deliveriesData = try viewContext.fetch(request)
+            }
+        } catch {
+            Logger.shared.log("Error fetching deliveries: \(error.localizedDescription)")
+        }
+
+        // If we have data, perform linear regression
+        if !deliveriesData.isEmpty {
+            // Prepare data for regression
+            var caseCounts: [Double] = []
+            var serviceTimes: [Double] = []
+
+            for delivery in deliveriesData {
+                if let startTime = delivery.startTime, let endTime = delivery.endTime {
+                    let serviceTime = endTime.timeIntervalSince(startTime) / 60 // Convert to minutes
+                    caseCounts.append(Double(delivery.caseCount))
+                    serviceTimes.append(serviceTime)
+                }
+            }
+
+            // Perform linear regression
+            if let predictedServiceTime = linearRegression(
+                caseCounts: caseCounts,
+                serviceTimes: serviceTimes,
+                inputCaseCount: Double(delivery.caseCount)
+            ) {
+                return predictedServiceTime * 60 // Convert back to seconds
+            } else if !serviceTimes.isEmpty {
+                // If regression fails but we have service times, return average
+                let averageServiceTime = serviceTimes.reduce(0, +) / Double(serviceTimes.count)
+                return averageServiceTime * 60 // Convert back to seconds
+            }
+        }
+
+        // If no data or serviceTimes is empty, use default estimated service time (e.g., 15 minutes)
+        return 15 * 60
+    }
+
+    // MARK: - Linear Regression Helper
+    private func linearRegression(caseCounts: [Double], serviceTimes: [Double], inputCaseCount: Double) -> Double? {
+        let n = Double(caseCounts.count)
+        guard n > 1 else { return nil } // Need at least two data points
+
+        let sumX = caseCounts.reduce(0, +)
+        let sumY = serviceTimes.reduce(0, +)
+        let sumXY = zip(caseCounts, serviceTimes).map(*).reduce(0, +)
+        let sumXSquare = caseCounts.map { $0 * $0 }.reduce(0, +)
+
+        let numerator = n * sumXY - sumX * sumY
+        let denominator = n * sumXSquare - sumX * sumX
+
+        guard denominator != 0 else { return nil }
+
+        let slope = numerator / denominator
+        let intercept = (sumY - slope * sumX) / n
+
+        // Predicted service time for the input case count
+        let predictedServiceTime = slope * inputCaseCount + intercept
+        return max(predictedServiceTime, 0) // Ensure it's non-negative
+    }
+
+    // MARK: - Generate Expected Times
+    private func generateExpectedTimes() {
+        // Clear existing estimated times to ensure fresh calculations
+        estimatedTimes.removeAll()
+
+        // Adjust departureTime to the next occurrence if it's in the past
+        var previousArrivalTime = nextOccurrence(of: departureTime)
+        print("Adjusted departure time: \(previousArrivalTime)")
+
+        var previousAddress = "4895 geneva st, denver, co 80238" // headquartersAddress
+
+        // Sort deliveries to process them in the correct order
+        let sortedDeliveries = deliveries.sorted(by: { $0.date ?? Date() < $1.date ?? Date() })
+
+        // Helper function to process deliveries sequentially
+        func processNextDelivery(index: Int) {
+            // Check if all deliveries have been processed
+            if index >= sortedDeliveries.count {
+                print("All estimated times have been generated.")
+                statusViewModel.currentStatus = "All estimated times generated."
+                return
+            }
+
+            let delivery = sortedDeliveries[index]
+            guard let destination = delivery.address, !destination.isEmpty else {
+                print("Skipping delivery at index \(index) due to invalid address.")
+                // Proceed to the next delivery
+                processNextDelivery(index: index + 1)
+                return
+            }
+
+            let departureTimeForStop: Date = previousArrivalTime
+
+            print("Processing delivery \(index + 1): \(destination) at \(departureTimeForStop).")
+
+            getTravelTime(origin: previousAddress, destination: destination, dispatchTime: departureTimeForStop) { travelTime in
+                DispatchQueue.main.async {
+                    if let travelTime = travelTime {
+                        let travelTimeInterval = self.parseTravelTime(travelTime)
+
+                        // Calculate arrival time at the destination
+                        let arrivalTime = departureTimeForStop.addingTimeInterval(travelTimeInterval)
+                        let estimatedArrivalTimeStr = self.getArrivalTime(from: departureTimeForStop, timeInterval: travelTimeInterval)
+
+                        // Estimate service time at the stop
+                        let serviceTime: TimeInterval = self.getEstimatedServiceTime(for: delivery)
+                        let estimatedServiceTimeStr = self.formatTimeInterval(serviceTime)
+                        let travelTimeStr = self.formatTimeInterval(travelTimeInterval)
+
+                        self.estimatedTimes[destination] = EstimatedStopInfo(
+                            estimatedArrivalTime: estimatedArrivalTimeStr,
+                            travelTime: travelTimeStr,
+                            serviceTime: estimatedServiceTimeStr
+                        )
+
+                        print("Estimated arrival time for \(destination): \(estimatedArrivalTimeStr).")
+                        statusViewModel.currentStatus = "Estimated arrival for \(destination): \(estimatedArrivalTimeStr)."
+
+                        // For the next departure, add service time
+                        let departureTimeFromCurrentStop = arrivalTime.addingTimeInterval(serviceTime)
+
+                        // Update previousArrivalTime for the next delivery
+                        previousArrivalTime = departureTimeFromCurrentStop
+                    } else {
+                        // Handle cases where travelTime is nil
+                        self.estimatedTimes[destination] = EstimatedStopInfo(
+                            estimatedArrivalTime: "No Data Available",
+                            travelTime: "N/A",
+                            serviceTime: "N/A"
+                        )
+                        print("Failed to get travel time for address: \(destination).")
+                        statusViewModel.currentStatus = "Failed to get travel time for \(destination)."
+                    }
+
+                    // Update previousAddress for the next delivery
+                    previousAddress = destination
+
+                    // Proceed to the next delivery
+                    processNextDelivery(index: index + 1)
+                }
+            }
+        }
+
+        // Start processing from the first delivery
+        processNextDelivery(index: 0)
+    }
+
+    // MARK: - Next Occurrence of Time
+    private func nextOccurrence(of time: Date) -> Date {
+        let now = Date()
+        var calendar = Calendar.current
+        calendar.timeZone = TimeZone(identifier: "America/Denver")!
+
+        let timeComponents = calendar.dateComponents([.hour, .minute, .second], from: time)
+        let todayComponents = calendar.dateComponents([.year, .month, .day], from: now)
+
+        var nextDateComponents = DateComponents()
+        nextDateComponents.year = todayComponents.year
+        nextDateComponents.month = todayComponents.month
+        nextDateComponents.day = todayComponents.day
+        nextDateComponents.hour = timeComponents.hour
+        nextDateComponents.minute = timeComponents.minute
+        nextDateComponents.second = timeComponents.second
+
+        if let nextDate = calendar.date(from: nextDateComponents) {
+            if nextDate < now {
+                // Add one day if the time has already passed today
+                if let adjustedDate = calendar.date(byAdding: .day, value: 1, to: nextDate) {
+                    return adjustedDate
+                }
+            } else {
+                return nextDate
+            }
+        }
+
+        // Fallback to now in case of any errors
+        return now
+    }
+
+    // MARK: - Get Arrival Time
+    private func getArrivalTime(from departureTime: Date, timeInterval: TimeInterval) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        formatter.timeZone = TimeZone(identifier: "America/Denver")!  // Set to Denver time zone
+
+        let arrivalTime = departureTime.addingTimeInterval(timeInterval)
+        return formatter.string(from: arrivalTime)
+    }
+
+    // MARK: - Parse Travel Time
+    private func parseTravelTime(_ travelTime: String) -> TimeInterval {
+        let timeComponents = travelTime.components(separatedBy: CharacterSet.whitespaces)
+        var totalSeconds: TimeInterval = 0
+
+        var index = 0
+        while index < timeComponents.count {
+            if let value = Double(timeComponents[index]) {
+                if index + 1 < timeComponents.count {
+                    let unit = timeComponents[index + 1]
+                    if unit.contains("hour") {
+                        totalSeconds += value * 3600
+                    } else if unit.contains("min") {
+                        totalSeconds += value * 60
+                    }
+                    index += 2
+                } else {
+                    index += 1
+                }
+            } else {
+                index += 1
+            }
+        }
+        return totalSeconds
+    }
+
+    // MARK: - Format Time Interval
+    private func formatTimeInterval(_ interval: TimeInterval) -> String {
+        let minutes = Int(interval) / 60
+        let seconds = Int(interval) % 60
+        return "\(minutes) mins \(seconds) secs"
+    }
+
+    // MARK: - Get Travel Time
+    private func getTravelTime(origin: String, destination: String, dispatchTime: Date, completion: @escaping (String?) -> Void) {
+        guard let url = buildGoogleAPIURL(origin: origin, destination: destination, dispatchTime: dispatchTime) else {
+            print("Invalid URL constructed.")
+            completion(nil)
+            return
+        }
+
+        print("Requesting travel time with URL: \(url)")
+
+        let task = URLSession.shared.dataTask(with: url) { data, response, error in
+            self.handleGoogleAPIResponse(data: data, error: error, completion: completion)
+        }
+
+        task.resume()
+    }
+
+    // Helper to construct the Google API URL
+    private func buildGoogleAPIURL(origin: String, destination: String, dispatchTime: Date) -> URL? {
+        let apiKey = "YOUR_GOOGLE_MAPS_API_KEY"  // Replace with your actual API key
+        let departureTimestamp = Int(dispatchTime.timeIntervalSince1970)
+        let encodedOrigin = origin.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let encodedDestination = destination.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+
+        let urlStr = "https://maps.googleapis.com/maps/api/distancematrix/json?origins=\(encodedOrigin)&destinations=\(encodedDestination)&departure_time=\(departureTimestamp)&key=\(apiKey)"
+        return URL(string: urlStr)
+    }
+
+    // Helper to handle the API response and parse the data
+    private func handleGoogleAPIResponse(data: Data?, error: Error?, completion: @escaping (String?) -> Void) {
+        if let error = error {
+            print("Error fetching travel time: \(error.localizedDescription)")
+            completion(nil)
+            return
+        }
+
+        guard let data = data else {
+            print("No data received from travel time request.")
+            completion(nil)
+            return
+        }
+
+        // Log the raw JSON response for debugging
+        if let jsonString = String(data: data, encoding: .utf8) {
+            print("Raw JSON response: \(jsonString)")
+        }
+
+        parseTravelTimeJSON(data: data, completion: completion)
+    }
+
+    // Helper to parse the JSON response and extract the travel time
+    private func parseTravelTimeJSON(data: Data, completion: @escaping (String?) -> Void) {
+        do {
+            if let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] {
+                if let errorMessage = json["error_message"] as? String {
+                    print("API Error: \(errorMessage)")
+                    completion(nil)
+                    return
+                }
+
+                if let rows = json["rows"] as? [[String: Any]],
+                   let elements = rows.first?["elements"] as? [[String: Any]],
+                   let element = elements.first,
+                   let status = element["status"] as? String {
+
+                    if status == "OK",
+                       let duration = element["duration_in_traffic"] as? [String: Any],
+                       let travelTime = duration["text"] as? String {
+                        print("Travel time received: \(travelTime)")
+                        completion(travelTime)
+                    } else if status == "ZERO_RESULTS" {
+                        print("No route could be found between the origin and destination.")
+                        completion(nil)
+                    } else {
+                        print("Status not OK: \(status)")
+                        completion(nil)
+                    }
+                } else {
+                    print("Unexpected JSON structure.")
+                    completion(nil)
+                }
+            } else {
+                print("Failed to parse JSON response.")
+                completion(nil)
+            }
+        } catch {
+            print("Error parsing JSON response: \(error.localizedDescription)")
+            completion(nil)
+        }
+    }
+}
+
+// MARK: - TrackingView
+struct TrackingView: View {
+    @Environment(\.presentationMode) var presentationMode
+    @Environment(\.managedObjectContext) private var viewContext
+    @EnvironmentObject var statusViewModel: StatusViewModel
+
+    // Use the singleton LocationManager
+    @ObservedObject var locationManager = LocationManager.shared
+    // We'll declare headquartersLocation as @State to update it after geocoding
+    @State private var headquartersLocation: CLLocation?
+    // Stops passed from AddStopView
+    @State var stops: [DeliveryEntity]
+    
+    // Tracking logic properties
+    @State private var trackingStarted = false
+    @State private var leftHeadquarters = false
+    // Headquarters address
+    let headquartersAddress = "4895 geneva st, denver, co 80238"
+    //let headquartersAddress = "13183 maxwell pl, denver, co 80239"
+    
+    // Map properties (if needed)
+    @State private var mapPosition: MapCameraPosition
+    @State private var headquartersAnnotation: [MKPointAnnotation] = []
+    @State private var stopAnnotations: [MKPointAnnotation] = []
+    @State private var userAnnotation: MKPointAnnotation?
+    
+    // New variables to manage manual deliveries and timing
+    @State private var currentDelivery: DeliveryEntity? = nil
+    @State private var isManualDelivery: Bool = false
+    @State private var currentTime: Date = Date()
+    @State private var timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    
+    // For tracking location accuracy and delays
+    @State private var distanceChecks: Int = 0
+
+    init(stops: [DeliveryEntity]) {
+        self.stops = stops
+        
+        // Initialize map position centered at headquarters (if needed)
+        _mapPosition = State(initialValue: .camera(
+            MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 39.7820, longitude: -104.8670), distance: 10000)
+        ))
+    }
+    
+    var body: some View {
+        VStack {
+            // Display current status from StatusViewModel
+            if !statusViewModel.currentStatus.isEmpty {
+                Text(statusViewModel.currentStatus)
+                    .font(.headline)
+                    .padding()
+            }
+            
+            // Display the list of stops
+            List {
+                ForEach(stops) { stop in
+                    VStack(alignment: .leading) {
+                        Text("Store: \(stop.storeName ?? "Unknown Store")")
+                        Text("Address: \(stop.address ?? "Unknown Address")")
+                        Text("Cases: \(stop.caseCount)")
+                        
+                        if stop.isCompleted {
+                            if let startTime = stop.startTime, let endTime = stop.endTime {
+                                let timeTaken = endTime.timeIntervalSince(startTime)
+                                Text("Time Taken: \(formatTimeInterval(timeTaken))")
+                            }
+                            Text("Status: Completed")
+                                .foregroundColor(.gray)
+                        } else if let startTime = stop.startTime {
+                            let timeSpent = currentTime.timeIntervalSince(startTime)
+                            Text("Time at Stop: \(formatTimeInterval(timeSpent))")
+                                .foregroundColor(.blue)
+                            HStack {
+                                Button(action: {
+                                    manualStop(for: stop)
+                                }) {
+                                    Text("Stop Delivery")
+                                        .font(.caption)
+                                        .padding(5)
+                                        .background(Color.red)
+                                        .foregroundColor(.white)
+                                        .cornerRadius(5)
+                                }
+                            }
+                        } else {
+                            HStack {
+                                Button(action: {
+                                    manualStart(for: stop)
+                                }) {
+                                    Text("Start Delivery")
+                                        .font(.caption)
+                                        .padding(5)
+                                        .background(Color.green)
+                                        .foregroundColor(.white)
+                                        .cornerRadius(5)
+                                }
+                            }
+                        }
+                    }
+                }
+                .onDelete(perform: deleteStop) // Enable swipe-to-delete
+            }
+            .onReceive(timer) { _ in
+                currentTime = Date()
+            }
+            .onDisappear {
+                timer.upstream.connect().cancel()
+            }
+            
+            Button(action: {
+                // Stop tracking and dismiss view
+                trackingStarted = false
+                leftHeadquarters = false
+                locationManager.stopUpdating()
+                presentationMode.wrappedValue.dismiss()
+                statusViewModel.currentStatus = "Tracking stopped."
+            }) {
+                Text("Stop Tracking")
+                    .font(.headline)
+                    .padding()
+                    .background(Color.red)
+                    .foregroundColor(.white)
+                    .cornerRadius(10)
+            }
+            .padding()
+        }
+        .onAppear {
+            startTracking()
+        }
+        .onReceive(locationManager.$currentLocation) { location in
+            if trackingStarted, let location = location {
+                checkProximity(to: location)
+            }
+        }
+    }
+
+    // MARK: - Start Tracking
+    private func startTracking() {
+        if trackingStarted {
+            // If already tracking, do nothing
+        } else {
+            trackingStarted = true
+            leftHeadquarters = false  // Reset when tracking starts
+            locationManager.startUpdating()
+            Logger.shared.log("Tracking started.")
+
+            // Update the status to show waiting for departure from HQ
+            statusViewModel.currentStatus = "Awaiting departure from headquarters: \(headquartersAddress)"
+
+            // Geocode headquarters address
+            geocodeAddress(headquartersAddress) { location in
+                if let location = location {
+                    DispatchQueue.main.async {
+                        headquartersLocation = location
+                        Logger.shared.log("Headquarters location obtained.")
+                    }
+                } else {
+                    Logger.shared.log("Failed to get headquarters location.")
+                    DispatchQueue.main.async {
+                        statusViewModel.currentStatus = "Failed to get headquarters location."
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Check Proximity
+    private func checkProximity(to location: CLLocation) {
+        guard !stops.isEmpty else {
+            updateStatus("No deliveries scheduled")
+            return
+        }
+
+        if !leftHeadquarters {
+            handleHeadquartersDeparture(location)
+            return
+        }
+
+        if let currentDelivery = currentDelivery, !currentDelivery.isCompleted {
+            checkCurrentDeliveryProximity(from: location)
+        } else {
+            checkNextStopProximity(from: location)
+        }
+    }
+
+    // Helper method to handle departure from headquarters
+    private func handleHeadquartersDeparture(_ location: CLLocation) {
+        guard let hqLocation = headquartersLocation else {
+            updateStatus("Headquarters location not available")
+            return
+        }
+
+        let distanceFromHQ = location.distance(from: hqLocation) / 1609.34  // Convert to miles
+        if distanceFromHQ > 0.5 {
+            leftHeadquarters = true
+            Logger.shared.log("Left headquarters. Now tracking arrival at next stop.")
+            if let nextStop = stops.first(where: { !$0.isCompleted }) {
+                updateStatus("Heading to: \(nextStop.storeName ?? "Unknown Store"), \(nextStop.address ?? "Unknown Address")")
+            }
+        } else {
+            Logger.shared.log("Still near headquarters. Distance: \(distanceFromHQ) miles.")
+            updateStatus("Awaiting departure from headquarters")
+        }
+    }
+
+    // Helper method to check proximity to the next stop
+    private func checkNextStopProximity(from location: CLLocation) {
+        let sortedDeliveries = stops.filter { !$0.isCompleted }.sorted(by: { $0.date ?? Date() < $1.date ?? Date() })
+
+        guard let nextDelivery = sortedDeliveries.first, let address = nextDelivery.address else {
+            stopTracking()
+            return
+        }
+
+        geocodeAddress(address) { destinationLocation in
+            guard let destinationLocation = destinationLocation else { return }
+
+            self.evaluateProximity(to: destinationLocation, for: nextDelivery, from: location)
+        }
+    }
+
+    // Helper method to check proximity to the current delivery (manually started)
+    private func checkCurrentDeliveryProximity(from location: CLLocation) {
+        guard let delivery = currentDelivery, let address = delivery.address else {
+            return
+        }
+
+        geocodeAddress(address) { destinationLocation in
+            guard let destinationLocation = destinationLocation else { return }
+
+            self.evaluateProximity(to: destinationLocation, for: delivery, from: location)
+        }
+    }
+
+    // Evaluate proximity to a specific stop
+    private func evaluateProximity(to destinationLocation: CLLocation, for delivery: DeliveryEntity, from location: CLLocation) {
+        let distanceInMiles = location.distance(from: destinationLocation) / 1609.34
+
+        if distanceInMiles <= 0.05 {
+            if delivery.startTime == nil {
+                delivery.startTime = Date()
+                currentDelivery = delivery
+                isManualDelivery = false
+                Logger.shared.log("Arrived at \(delivery.address ?? "the store"). Timer started.")
+                updateStatus("Arrived at \(delivery.storeName ?? "the store") - \(delivery.address ?? "Unknown Address")")
+            }
+        } else if let startTime = delivery.startTime, !isManualDelivery {
+            let timeSpent = Date().timeIntervalSince(startTime)
+            if shouldDepartStop(distanceInMiles: distanceInMiles, timeSpent: timeSpent) {
+                completeDelivery(for: delivery)
+            } else {
+                updateStatus("At stop: \(delivery.storeName ?? "Unknown Store")")
+            }
+        } else {
+            updateStatus("Heading to: \(delivery.storeName ?? "Unknown Store")")
+        }
+    }
+
+    // Helper method to determine if it's time to leave the stop
+    private func shouldDepartStop(distanceInMiles: Double, timeSpent: TimeInterval) -> Bool {
+        // Consider the delivery completed if you've spent at least 5 minutes and moved away from the stop
+        return timeSpent >= 300 && distanceInMiles > 0.1
+    }
+
+    // Helper method to complete delivery
+    private func completeDelivery(for delivery: DeliveryEntity) {
+        delivery.endTime = Date()
+        delivery.isCompleted = true
+
+        let timeTaken = delivery.endTime!.timeIntervalSince(delivery.startTime!)
+        Logger.shared.log("Left \(delivery.address ?? "the store"). Time taken: \(timeTaken) seconds. Cases: \(delivery.caseCount)")
+
+        if stops.contains(where: { !$0.isCompleted }) {
+            if let nextStop = stops.first(where: { !$0.isCompleted }) {
+                updateStatus("Heading to: \(nextStop.storeName ?? "Unknown Store"), \(nextStop.address ?? "Unknown Address")")
+            }
+        } else {
+            stopTracking()
+        }
+
+        if currentDelivery == delivery {
+            currentDelivery = nil
+            isManualDelivery = false
+        }
+
+        saveDeliveryCompletion()
+    }
+
+    // Update the current status
+    private func updateStatus(_ status: String) {
+        statusViewModel.currentStatus = status
+    }
+
+    // Stop tracking deliveries
+    private func stopTracking() {
+        trackingStarted = false
+        locationManager.stopUpdating()
+        Logger.shared.log("All deliveries completed. Tracking stopped.")
+        updateStatus("All deliveries completed")
+    }
+
+    // Save the delivery completion
+    private func saveDeliveryCompletion() {
+        do {
+            try viewContext.save()
+            Logger.shared.log("Saved delivery completion.")
+        } catch {
+            Logger.shared.log("Error saving delivery completion: \(error.localizedDescription)")
+            updateStatus("Error saving delivery completion.")
+        }
+    }
+
+    // MARK: - Manual Start
+    private func manualStart(for delivery: DeliveryEntity) {
+        guard delivery.startTime == nil else {
+            statusViewModel.currentStatus = "Delivery already started."
+            return
+        }
+        
+        delivery.startTime = Date()
+        statusViewModel.currentStatus = "Manually started delivery for \(delivery.storeName ?? "the store")"
+        speak(text: "Manually started delivery for \(delivery.storeName ?? "the store").")
+        
+        currentDelivery = delivery
+        isManualDelivery = true
+        
+        do {
+            try viewContext.save()
+        } catch {
+            statusViewModel.currentStatus = "Error saving manual start."
+        }
+    }
+
+    // MARK: - Manual Stop
+    private func manualStop(for delivery: DeliveryEntity) {
+        guard let startTime = delivery.startTime else {
+            statusViewModel.currentStatus = "Delivery has not been started."
+            return
+        }
+
+        let currentTime = Date()
+        let timeTaken = currentTime.timeIntervalSince(startTime)
+        
+        delivery.endTime = currentTime
+        delivery.isCompleted = true
+        
+        if currentDelivery == delivery {
+            currentDelivery = nil
+            isManualDelivery = false
+        }
+        
+        statusViewModel.currentStatus = "Manually stopped delivery for \(delivery.storeName ?? "the store"). Time taken: \(formatTimeInterval(timeTaken))."
+        speak(text: "Leaving \(delivery.storeName ?? "the store").")
+        
+        do {
+            try viewContext.save()
+        } catch {
+            statusViewModel.currentStatus = "Error saving manual stop."
+        }
+    }
+
+    // MARK: - Delete Stop
+    private func deleteStop(at offsets: IndexSet) {
+        for index in offsets {
+            let stopToDelete = stops[index]
+            viewContext.delete(stopToDelete)
+        }
+
+        do {
+            try viewContext.save()
+            statusViewModel.currentStatus = "Deleted selected delivery."
+        } catch {
+            statusViewModel.currentStatus = "Error deleting delivery: \(error.localizedDescription)"
+        }
+    }
+
+    // Format time interval for display
+    private func formatTimeInterval(_ interval: TimeInterval) -> String {
+        let minutes = Int(interval) / 60
+        let seconds = Int(interval) % 60
+        return "\(minutes) mins \(seconds) secs"
+    }
+    
+    // Function for speech synthesis
+    private func speak(text: String) {
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: "en-GB") // British accent
+        utterance.volume = 1.0  // Max volume within the app's control
+        let synthesizer = AVSpeechSynthesizer()
+        synthesizer.speak(utterance)
+    }
+    
+    // MARK: - Geocode Address with Caching
+    private func geocodeAddress(_ address: String, completion: @escaping (CLLocation?) -> Void) {
+        let normalizedAddress = address.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        // Check cache first
+        if let cachedLocation = GeocodingCache.shared.getLocation(for: normalizedAddress) {
+            completion(cachedLocation)
+            return
+        }
+        
+        let geocoder = CLGeocoder()
+        geocoder.geocodeAddressString(address) { placemarks, error in
+            if let error = error {
+                Logger.shared.log("Geocoding error: \(error.localizedDescription)")
+                completion(nil)
+                return
+            }
+            if let location = placemarks?.first?.location {
+                // Cache the result
+                GeocodingCache.shared.setLocation(location, for: normalizedAddress)
+                completion(location)
+            } else {
+                Logger.shared.log("No location found for address: \(address)")
+                completion(nil)
+            }
+        }
+    }
+}
+
+// Extension to convert CLAuthorizationStatus to string
+extension CLAuthorizationStatus {
+    var stringValue: String {
+        switch self {
+        case .notDetermined:
+            return "Not Determined"
+        case .restricted:
+            return "Restricted"
+        case .denied:
+            return "Denied"
+        case .authorizedAlways:
+            return "Authorized Always"
+        case .authorizedWhenInUse:
+            return "Authorized When In Use"
+        @unknown default:
+            return "Unknown"
+        }
+    }
+}
+
+// MARK: - MapPinView
+struct MapPinView: View {
+    var annotation: CustomAnnotation
+
+    var body: some View {
+        VStack {
+            Image(systemName: annotation.title == "You" ? "person.circle.fill" : "mappin.circle.fill")
+                .foregroundStyle(annotation.title == "You" ? .blue : .red)
+                .font(.title)
+            Text(annotation.title ?? "")
+                .font(.caption)
+        }
+    }
+}
+
+// CustomAnnotation struct
+struct CustomAnnotation: Identifiable {
+    let id = UUID()
+    let coordinate: CLLocationCoordinate2D
+    let title: String?
+}
+
+// MARK: - StoredDataView
+struct StoredDataView: View {
+    @Environment(\.managedObjectContext) private var viewContext
+    @EnvironmentObject var statusViewModel: StatusViewModel
+    
+    @FetchRequest(
+        sortDescriptors: [NSSortDescriptor(keyPath: \DeliveryEntity.address, ascending: true)],
+        predicate: NSPredicate(format: "isCompleted == true"),
+        animation: .default
+    )
+    private var completedDeliveries: FetchedResults<DeliveryEntity>
+
+    @State private var selectedStoreName: String = "All"
+    private var storeNames: [String] {
+        let names = completedDeliveries.map { $0.storeName ?? "Unknown Store" }
+        return Array(Set(names)).sorted()
+    }
+
+    private var filteredDeliveries: [DeliveryEntity] {
+        if selectedStoreName == "All" {
+            return completedDeliveries.map { $0 }
+        } else {
+            return completedDeliveries.filter { $0.storeName == selectedStoreName }
+        }
+    }
+
+    var body: some View {
+        VStack {
+            Text("Stored Data").font(.largeTitle).padding()
+
+            Picker("Select Store", selection: $selectedStoreName) {
+                Text("All").tag("All")
+                ForEach(storeNames, id: \.self) { name in
+                    Text(name).tag(name)
+                }
+            }
+            .pickerStyle(MenuPickerStyle())
+            .padding()
+
+            List {
+                ForEach(filteredDeliveries) { delivery in
+                    VStack(alignment: .leading) {
+                        Text("Store: \(delivery.storeName ?? "Unknown Store")")
+                        Text("Address: \(delivery.address ?? "Unknown Address")")
+                        Text("Cases: \(delivery.caseCount)")
+                        if let startTime = delivery.startTime, let endTime = delivery.endTime {
+                            let timeTaken = endTime.timeIntervalSince(startTime)
+                            Text("Time Taken: \(formatTimeInterval(timeTaken))")
+                        } else {
+                            Text("Time Taken: N/A")
+                        }
+                    }
+                }
+                .onDelete(perform: deleteDelivery) // Enable swipe-to-delete
+            }
+        }
+        .onAppear {
+            statusViewModel.currentStatus = "Viewing stored data."
+        }
+    }
+
+    // MARK: - Delete Delivery
+    private func deleteDelivery(at offsets: IndexSet) {
+        for index in offsets {
+            let deliveryToDelete = filteredDeliveries[index]
+            viewContext.delete(deliveryToDelete)
+        }
+
+        do {
+            try viewContext.save()
+            statusViewModel.currentStatus = "Deleted selected delivery."
+        } catch {
+            print("Error deleting delivery: \(error)")
+            statusViewModel.currentStatus = "Error deleting delivery: \(error.localizedDescription)"
+        }
+    }
+
+    private func formatTimeInterval(_ interval: TimeInterval) -> String {
+        let minutes = Int(interval) / 60
+        let seconds = Int(interval) % 60
+        return "\(minutes) mins \(seconds) secs"
+    }
+}
+
+// MARK: - SavedStoresView
+struct SavedStoresView: View {
+    @Environment(\.managedObjectContext) private var viewContext
+    @EnvironmentObject var statusViewModel: StatusViewModel
+    
+    @FetchRequest(
+        sortDescriptors: [NSSortDescriptor(keyPath: \DeliveryEntity.storeName, ascending: true)],
+        predicate: NSPredicate(format: "isRouteStop == false"),
+        animation: .default
+    )
+    private var savedStores: FetchedResults<DeliveryEntity>
+
+    @State private var selectedStoreName: String = "All"
+    @State private var completedDeliveryCounts: [String: Int] = [:] // Track completed deliveries
+
+    private var storeNames: [String] {
+        let names = savedStores.map { $0.storeName ?? "Unknown Store" }
+        return Array(Set(names)).sorted()
+    }
+
+    private var filteredStores: [DeliveryEntity] {
+        if selectedStoreName == "All" {
+            return savedStores.map { $0 }
+        } else {
+            return savedStores.filter { $0.storeName == selectedStoreName }
+        }
+    }
+
+    var body: some View {
+        VStack {
+            Text("Saved Stores").font(.largeTitle).padding()
+
+            Picker("Select Store", selection: $selectedStoreName) {
+                Text("All").tag("All")
+                ForEach(storeNames, id: \.self) { name in
+                    Text(name).tag(name)
+                }
+            }
+            .pickerStyle(MenuPickerStyle())
+            .padding()
+
+            List {
+                ForEach(filteredStores) { store in
+                    VStack(alignment: .leading) {
+                        Text("Store: \(store.storeName ?? "Unknown Store")")
+                        Text("Address: \(store.address ?? "Unknown Address")")
+                        Text("Completed Deliveries: \(completedDeliveryCounts[store.address ?? ""] ?? 0)")
+                    }
+                }
+                .onDelete(perform: deleteStore)
+            }
+        }
+        .navigationTitle("Saved Stores")
+        .onAppear {
+            computeCompletedDeliveryCounts()
+        }
+    }
+
+    // MARK: - Compute Completed Delivery Counts
+    private func computeCompletedDeliveryCounts() {
+        var counts: [String: Int] = [:]
+        for store in savedStores {
+            let address = store.address ?? ""
+            let request: NSFetchRequest<DeliveryEntity> = DeliveryEntity.fetchRequest()
+            request.predicate = NSPredicate(format: "address == %@ AND isCompleted == true", address)
+            do {
+                let deliveries = try viewContext.fetch(request)
+                counts[address] = deliveries.count
+            } catch {
+                print("Error fetching deliveries for address \(address): \(error)")
+            }
+        }
+        completedDeliveryCounts = counts
+    }
+
+    // MARK: - Delete Store
+    private func deleteStore(at offsets: IndexSet) {
+        for index in offsets {
+            let storeToDelete = filteredStores[index]
+            viewContext.delete(storeToDelete)
+        }
+
+        do {
+            try viewContext.save()
+        } catch {
+            print("Error deleting store: \(error)")
+        }
+    }
+}
+
+// MARK: - LocationManager Class
+class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
+    static let shared = LocationManager() // Singleton instance
+
+    @Published var currentLocation: CLLocation?
+    @Published var authorizationStatus: CLAuthorizationStatus?
+
+    private let manager = CLLocationManager()
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+
+        // Enable background location updates
+        manager.allowsBackgroundLocationUpdates = true
+        manager.pausesLocationUpdatesAutomatically = false
+
+        // Request authorization for always-on location tracking
+        manager.requestAlwaysAuthorization()
+    }
+
+    func startUpdating() {
+        manager.startUpdatingLocation()
+    }
+
+    func stopUpdating() {
+        manager.stopUpdatingLocation()
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        self.authorizationStatus = manager.authorizationStatus
+        if authorizationStatus == .authorizedAlways || authorizationStatus == .authorizedWhenInUse {
+            manager.startUpdatingLocation()
+        } else {
+            // Handle denied or restricted authorization
+            print("Location authorization denied or restricted.")
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        currentLocation = locations.last
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        print("Location Manager failed with error: \(error)")
+    }
+}
+
+
+// MARK: - Logger Class
+class Logger {
+    static let shared = Logger()
+
+    private let fileURL: URL
+
+    private init() {
+        let filePath = "/Users/satoshi/Documents/debug_log.txt"
+        self.fileURL = URL(fileURLWithPath: filePath)
+
+        // Set up the log file without interfering with Xcode logging
+        setupFileLogging()
+    }
+
+    // Log only to the file without modifying Xcode's stdout and stderr
+    private func setupFileLogging() {
+        if FileHandle(forWritingAtPath: fileURL.path) != nil {
+            log("Logging system initialized.")
+        }
+    }
+
+    // Log the message to the file
+    func log(_ message: String) {
+        let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .long)
+        let logMessage = "[\(timestamp)] \(message)\n"
+
+        // Write to the file
+        if let data = logMessage.data(using: .utf8) {
+            if let fileHandle = try? FileHandle(forWritingTo: fileURL) {
+                fileHandle.seekToEndOfFile()
+                fileHandle.write(data)
+                fileHandle.closeFile()
+            } else {
+                try? data.write(to: fileURL, options: .atomic)
+            }
+        }
+    }
+
+    // Clear the log file
+    func clearLogFile() {
+        try? "".write(to: fileURL, atomically: true, encoding: .utf8)
+    }
+
+    // Get the path to the log file (for debugging or inspection)
+    func logFilePath() -> String {
+        return fileURL.path
+    }
+}
+
+// MARK: - Preview
+struct ContentView_Previews: PreviewProvider {
+    static var previews: some View {
+        ContentView().environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
+    }
+}
+
