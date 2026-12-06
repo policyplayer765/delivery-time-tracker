@@ -43,7 +43,7 @@ So the predictions start generic and become location-specific as the data comes 
 | `DeliveryTimeTracker/Persistence.swift` | Core Data stack |
 | `v2/` | A smaller rewrite I started in September 2024 |
 | `app_description.txt` | My original spec for the app |
-| `*.txt` in the root | Dated snapshots of `ContentView.swift`, named for the state of the build at the time (e.g. `11:3 no crash, rout enumber working`). This is my development log from building it in the evenings between shifts |
+| `dev-log/` | Dated snapshots of the source files, named for the state of the build at the time (e.g. `11-3 no crash, rout enumber working`). This is my development log from building it in the evenings between shifts |
 
 ## Running it
 
